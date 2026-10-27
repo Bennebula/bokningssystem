@@ -1,0 +1,100 @@
+# Project Plan: Booking System (Multi-tenant)
+
+## 1. Architecture
+- **Framework**: Next.js 15 (App Router)
+- **Language**: TypeScript
+- **Styling**: Tailwind CSS
+- **Database**: PostgreSQL + Prisma ORM
+- **Auth**: Auth.js (NextAuth) - Email/Password
+- **Validation**: Zod
+- **Testing**: Vitest (Unit/Integration), Playwright (E2E)
+- **Infrastructure**:
+  - Backend/Admin: Next.js Server Actions & Route Handlers
+  - Widget: Standalone JS bundle (Vite library mode)
+  - SMS: 46elks (via abstraction layer)
+  - AI: Anthropic API (Claude)
+
+## 2. Data Model
+### Core Entities
+- `Tenant`: Multi-tenant root. Stores `siteKey`, `allowedDomains`, branding, and feature flags.
+- `User`: Roles: `PLATFORM_ADMIN`, `TENANT_OWNER`, `TENANT_STAFF`. Linked to `Tenant` (except platform admin).
+- `Service`: Tenant-specific services (duration, buffers, price).
+- `WeeklyAvailability`: Regular schedule per weekday (supports multiple intervals/day).
+- `AvailabilityException`: Overrides for specific dates (Vacation, Extra hours).
+- `Booking`: The core reservation. Linked to `Service` and `Customer`.
+- `BookingAttempt`: Partial data for abandoned bookings (CRM lead generation).
+- `Customer`: CRM contact. Unified by phone number.
+- `SmsLog`: Audit trail of sent SMS.
+- `ChatConversation` / `ChatMessage`: AI interactions.
+- `KnowledgeEntry`: RAG-style data for the chatbot.
+
+### Tenant Isolation Strategy
+- Every table contains `tenantId`.
+- Use a Prisma middleware/extension to enforce `where: { tenantId }` on all queries.
+- Platform Admin API restricted to aggregate queries only.
+
+## 3. Build Order (Phases)
+
+### Phase 1: Foundation
+- [ ] Project init (Next.js, Tailwind, TypeScript, Prisma).
+- [ ] Database schema implementation.
+- [ ] Auth.js setup with roles and session management.
+- [ ] Seed script (Platform Admin, HMS Snickeri AB, Test Tenant).
+- [ ] `.env.example` creation.
+
+### Phase 2: Tenant Isolation & Availability Logic
+- [ ] Implement Prisma tenant extension.
+- [ ] Core logic: `getAvailableSlots()` function.
+- [ ] Unit tests for availability (DST, buffers, exceptions).
+- [ ] Double-booking protection (DB transaction/unique constraint).
+
+### Phase 3: Public API
+- [ ] GET `/api/widget/services` (by siteKey).
+- [ ] GET `/api/widget/slots` (date range).
+- [ ] POST `/api/widget/book` (with double-booking check).
+- [ ] Implementation of `BookingAttempt` tracking.
+
+### Phase 4: The Widget
+- [ ] Vite library setup for `widget.js`.
+- [ ] Shadow DOM implementation.
+- [ ] Multi-step booking flow (Service -> Date/Time -> Details -> Confirm).
+- [ ] Inline embed support.
+
+### Phase 5: Communication & Automation
+- [ ] SMS Abstraction layer (Console log in dev, 46elks in prod).
+- [ ] Confirmation and cancellation SMS flows.
+- [ ] Cron jobs for reminders and GDPR cleanup.
+
+### Phase 6: Tenant Dashboard (Company View)
+- [ ] Auth-protected layout.
+- [ ] Calendar view (Week/Month).
+- [ ] Availability manager (Weekly + Exceptions).
+- [ ] Service management.
+- [ ] CRM: Completed vs Abandoned lists.
+- [ ] Chatbot Knowledge Base editor.
+
+### Phase 7: AI Chatbot
+- [ ] Anthropic API integration.
+- [ ] System prompt enforcing knowledge-base only.
+- [ ] Tool use for `getAvailableSlots` and `createBooking`.
+- [ ] Streaming UI in widget.
+
+### Phase 8: Platform Administration
+- [ ] Tenant management UI.
+- [ ] Aggregated stats dashboard.
+- [ ] Strict privacy tests (ensure no PII is leaked to admin).
+
+### Phase 9: Hardening & GDPR
+- [ ] GDPR: Anonymization, Export, Auto-deletion.
+- [ ] Rate limiting & Honeypot.
+- [ ] CORS/Origin validation for `siteKey`.
+
+### Phase 10: Finalization
+- [ ] Playwright E2E tests.
+- [ ] `README.md` and deployment guide.
+- [ ] Final build & lint check.
+
+## 4. Key Technical Decisions
+- **Timezones**: All storage in UTC. Application logic uses `Europe/Stockholm`.
+- **Widget Size**: Target < 60kB gzip.
+- **Security**: Argon2/bcrypt for passwords, secure HttpOnly cookies.

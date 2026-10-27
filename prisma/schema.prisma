@@ -1,0 +1,250 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+enum UserRole {
+  PLATFORM_ADMIN
+  TENANT_OWNER
+  TENANT_STAFF
+}
+
+enum BookingStatus {
+  CONFIRMED
+  CANCELLED
+  COMPLETED
+  NO_SHOW
+}
+
+enum BookingSource {
+  FORM
+  CHATBOT
+}
+
+enum AttemptStatus {
+  ONGOING
+  ABANDONED
+  CONVERTED
+}
+
+enum CustomerStatus {
+  NEW
+  CONTACTED
+  BOOKED
+  CUSTOMER
+  NOT_INTERESTED
+}
+
+enum ExceptionType {
+  EXTRA_AVAILABLE
+  UNAVAILABLE
+}
+
+enum SmsType {
+  CONFIRMATION
+  REMINDER
+  CANCELLATION
+  RESCHEDULE
+}
+
+model Tenant {
+  id                String   @id @default(cuid())
+  name              String
+  slug              String   @unique
+  siteKey           String   @unique
+  allowedDomains    String[]
+  timezone          String   @default("Europe/Stockholm")
+  contactEmail      String?
+  logoUrl           String?
+  primaryColor      String   @default("#000000")
+  subscriptionStatus String  @default("ACTIVE")
+
+  // Feature flags
+  featureBooking    Boolean  @default(true)
+  featureSms        Boolean  @default(true)
+  featureChatbot    Boolean  @default(true)
+
+  users             User[]
+  services          Service[]
+  weeklyAvailability WeeklyAvailability[]
+  exceptions        AvailabilityException[]
+  bookings          Booking[]
+  attempts          BookingAttempt[]
+  customers         Customer[]
+  smsLogs           SmsLog[]
+  conversations      ChatConversation[]
+  knowledgeEntries  KnowledgeEntry[]
+
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+}
+
+model User {
+  id        String   @id @default(cuid())
+  email     String   @unique
+  password  String
+  role      UserRole
+  tenantId  String?
+  tenant    Tenant?  @relation(fields: [tenantId], references: [id])
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Service {
+  id          String   @id @default(cuid())
+  tenantId    String
+  tenant      Tenant   @relation(fields: [tenantId], references: [id])
+  name        String
+  description String?
+  durationMin Int
+  bufferBeforeInt Int   @default(0)
+  bufferAfterInt  Int   @default(0)
+  price       Decimal? @db.Decimal(10, 2)
+  isActive    Boolean  @default(true)
+
+  bookings    Booking[]
+
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model WeeklyAvailability {
+  id        String   @id @default(cuid())
+  tenantId  String
+  tenant    Tenant   @relation(fields: [tenantId], references: [id])
+  dayOfWeek Int      // 0-6 (Sunday-Saturday)
+  startTime String   // HH:mm
+  endTime   String   // HH:mm
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model AvailabilityException {
+  id        String   @id @default(cuid())
+  tenantId  String
+  tenant    Tenant   @relation(fields: [tenantId], references: [id])
+  startDate DateTime
+  endDate   DateTime?
+  type      ExceptionType
+  startTime String?   // For specific time overrides
+  endTime   String?
+  reason    String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Booking {
+  id            String        @id @default(cuid())
+  tenantId      String
+  tenant        Tenant        @relation(fields: [tenantId], references: [id])
+  serviceId     String
+  service       Service       @relation(fields: [serviceId], references: [id])
+  startTime     DateTime
+  endTime       DateTime
+  status        BookingStatus @default(CONFIRMED)
+
+  customerName  String
+  customerPhone String
+  customerEmail String?
+  address       String?
+  message       String?
+  source        BookingSource @default(FORM)
+  consentGiven  Boolean       @default(false)
+
+  customer     Customer?     @relation(fields: [customerId], references: [id])
+  customerId   String?
+  smsLogs       SmsLog[]
+
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+}
+
+model BookingAttempt {
+  id        String   @id @default(cuid())
+  tenantId  String
+  tenant    Tenant   @relation(fields: [tenantId], references: [id])
+
+  customerName  String?
+  customerPhone String?
+  customerEmail String?
+  selectedTime  DateTime?
+  currentStep   Int      @default(1)
+  status        AttemptStatus @default(ONGOING)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Customer {
+  id        String   @id @default(cuid())
+  tenantId  String
+  tenant    Tenant   @relation(fields: [tenantId], references: [id])
+  name      String
+  phone     String
+  email     String?
+  notes     String?
+  status    CustomerStatus @default(NEW)
+  tags      String[]
+
+  bookings  Booking[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([tenantId, phone])
+}
+
+model SmsLog {
+  id        String   @id @default(cuid())
+  tenantId  String
+  tenant    Tenant   @relation(fields: [tenantId], references: [id])
+  bookingId String?
+  booking   Booking?  @relation(fields: [bookingId], references: [id])
+  type      SmsType
+  status    String
+  providerId String?
+
+  createdAt DateTime @default(now())
+}
+
+model ChatConversation {
+  id        String   @id @default(cuid())
+  tenantId  String
+  tenant    Tenant   @relation(fields: [tenantId], references: [id])
+  sessionId String   @unique
+  bookingId String?
+
+  messages  ChatMessage[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model ChatMessage {
+  id             String   @id @default(cuid())
+  conversationId String
+  conversation   ChatConversation @relation(fields: [conversationId], references: [id])
+  role           String   // 'user' or 'assistant'
+  content        String
+
+  createdAt      DateTime @default(now())
+}
+
+model KnowledgeEntry {
+  id        String   @id @default(cuid())
+  tenantId  String
+  tenant    Tenant   @relation(fields: [tenantId], references: [id])
+  title     String
+  content   String
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
