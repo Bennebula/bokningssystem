@@ -158,6 +158,7 @@ model Booking {
   message       String?
   source        BookingSource @default(FORM)
   consentGiven  Boolean       @default(false)
+  reminderSent  Boolean       @default(false)
 
   customer     Customer?     @relation(fields: [customerId], references: [id])
   customerId   String?

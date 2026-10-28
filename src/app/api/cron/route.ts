@@ -10,7 +10,14 @@ export async function GET(req: Request) {
   }
 
   try {
-    const tomorrow = add(new Date(), { days: 1 })
+    const now = new Date()
+    const currentHour = now.getUTCHours()
+
+    if (currentHour < 6 || currentHour > 18) {
+      return NextResponse.json({ success: true, message: 'Outside of sending hours' }, { status: 200 })
+    }
+
+    const tomorrow = add(now, { days: 1 })
     const bookingsToRemind = await prisma.booking.findMany({
       where: {
         startTime: {
@@ -18,6 +25,7 @@ export async function GET(req: Request) {
           lte: add(tomorrow, { hours: 24 }),
         },
         status: 'CONFIRMED',
+        reminderSent: false,
       },
       include: { tenant: true },
     })
@@ -30,9 +38,14 @@ export async function GET(req: Request) {
         bookingId: b.id,
         type: 'REMINDER',
       })
+
+      await prisma.booking.update({
+        where: { id: b.id },
+        data: { reminderSent: true },
+      })
     }
 
-    const cleanupDate = add(new Date(), { days: -90 })
+    const cleanupDate = add(now, { days: -90 })
     await prisma.bookingAttempt.deleteMany({
       where: {
         status: 'ABANDONED',
