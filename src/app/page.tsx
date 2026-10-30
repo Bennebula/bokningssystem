@@ -20,6 +20,7 @@ export default function Home() {
       */}
       <div
         data-booking-inline
+        data-site-key="hms_site_key_123"
         className="w-full max-w-2xl min-h-[600px] border rounded-xl bg-white dark:bg-zinc-800 shadow-lg overflow-hidden"
       >
         <div className="p-8 text-center text-zinc-400">
