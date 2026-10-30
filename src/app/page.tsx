@@ -14,22 +14,29 @@ export default function Home() {
         </p>
       </div>
 
-      {/* Widget Container */}
+      {/*
+          The widget looks for [data-booking-inline] to render inline.
+          If this is removed, it will default to a floating widget.
+      */}
       <div
-        id="booking-widget-container"
+        data-booking-inline
         className="w-full max-w-2xl min-h-[600px] border rounded-xl bg-white dark:bg-zinc-800 shadow-lg overflow-hidden"
       >
-        {/* Widget will be injected here by the script */}
+        <div className="p-8 text-center text-zinc-400">
+          Loading widget...
+        </div>
       </div>
 
-      {/* Load the widget script */}
+      {/*
+          The widget REQUIRES a data-site-key attribute on the script tag.
+          REPLACE 'placeholder-site-key' with your actual site key!
+      */}
       <Script
         src="/widget.js"
         strategy="afterInteractive"
+        data-site-key="placeholder-site-key"
         onLoad={() => {
           console.log('Widget script loaded successfully');
-          // If the widget requires a manual init call, it would go here.
-          // Assuming it self-initializes or attaches to the DOM.
         }}
       />
     </div>
