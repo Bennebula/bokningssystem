@@ -34,7 +34,7 @@ export default function Home() {
       <Script
         src="/widget.js"
         strategy="afterInteractive"
-        data-site-key="placeholder-site-key"
+        data-site-key="hms_site_key_123"
         onLoad={() => {
           console.log('Widget script loaded successfully');
         }}
