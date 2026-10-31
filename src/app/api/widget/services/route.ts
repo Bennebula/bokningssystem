@@ -1,8 +1,8 @@
 import { NextResponse } from 'next/server'
 import prisma from '@/lib/prisma'
 
-export async function GET(req: Request) {
-  const { searchParams } = new URL(req.url)
+export async function GET(request: Request) {
+  const { searchParams } = new URL(request.url)
   const siteKey = searchParams.get('siteKey')
 
   if (!siteKey) {
@@ -20,18 +20,26 @@ export async function GET(req: Request) {
       },
     })
 
-    if (!tenant) return NextResponse.json({ error: 'Invalid site key' }, { status: 400 })
+    if (!tenant) {
+      return NextResponse.json({ error: 'Invalid siteKey' }, { status: 404 })
+    }
 
-    return NextResponse.json({
+    const response = {
       tenant: {
         name: tenant.name,
         primaryColor: tenant.primaryColor,
-        logoUrl: tenant.logoUrl,
+        timezone: tenant.timezone,
       },
-      services: tenant.services,
-    })
-  } catch (error: any) {
-    console.error('[SERVICES_ERROR]', error)
-    return NextResponse.json({ error: 'Internal server error' }, { status: 500 })
+      services: tenant.services.map((s) => ({
+        id: s.id,
+        name: s.name,
+        duration: s.durationMin,
+      })),
+    }
+
+    return NextResponse.json(response)
+  } catch (error) {
+    console.error('[SERVICES_GET]', error)
+    return NextResponse.json({ error: 'Internal Server Error' }, { status: 500 })
   }
 }
