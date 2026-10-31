@@ -37,7 +37,13 @@ export async function GET(request: Request) {
       })),
     }
 
-    return NextResponse.json(response)
+    return NextResponse.json(response, {
+      headers: {
+        'Access-Control-Allow-Origin': '*',
+        'Access-Control-Allow-Methods': 'GET, OPTIONS',
+        'Access-Control-Allow-Headers': 'Content-Type',
+      },
+    })
   } catch (error) {
     console.error('[SERVICES_GET]', error)
     return NextResponse.json({ error: 'Internal Server Error' }, { status: 500 })

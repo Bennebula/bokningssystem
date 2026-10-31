@@ -135,7 +135,15 @@ export async function POST(req: Request) {
         },
       })
 
-      return NextResponse.json({ success: true, bookingId: booking.id }, { status: 201 })
+      return NextResponse.json({ success: true, bookingId: booking.id }, {
+        status: 201,
+        headers: {
+          'Access-Control-Allow-Origin': '*',
+          'Access-Control-Allow-Methods': 'POST, OPTIONS',
+          'Access-Control-Allow-Headers': 'Content-Type',
+        },
+      })
+
     })
   } catch (error: any) {
     if (error.name === 'ZodError') {

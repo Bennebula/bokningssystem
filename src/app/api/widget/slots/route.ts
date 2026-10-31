@@ -41,7 +41,13 @@ export async function GET(req: Request) {
       prisma
     )
 
-    return NextResponse.json(slots)
+    return NextResponse.json(slots, {
+      headers: {
+        'Access-Control-Allow-Origin': '*',
+        'Access-Control-Allow-Methods': 'GET, OPTIONS',
+        'Access-Control-Allow-Headers': 'Content-Type',
+      },
+    })
   } catch (error: any) {
     console.error('[SLOTS_ERROR]', error)
     return NextResponse.json({ error: 'Internal server error' }, { status: 500 })
