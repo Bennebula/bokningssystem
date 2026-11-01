@@ -17,20 +17,6 @@ export async function GET(req: Request) {
     const tenant = await prisma.tenant.findUnique({ where: { siteKey } })
     if (!tenant) return NextResponse.json({ error: 'Invalid site key' }, { status: 400 })
 
-    const origin = req.headers.get('origin')
-    if (!origin) {
-      return NextResponse.json({ error: 'Origin header is required' }, { status: 403 })
-    }
-
-    const originUrl = new URL(origin)
-    const host = originUrl.hostname
-    const isAllowed = tenant.allowedDomains.some(domain =>
-      host === domain || host.endsWith(`.${domain}`)
-    )
-
-    if (!isAllowed) {
-      return NextResponse.json({ error: 'Origin not allowed' }, { status: 403 })
-    }
 
     const slots = await getAvailableSlots(
       {

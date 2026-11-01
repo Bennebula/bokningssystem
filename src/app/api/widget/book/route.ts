@@ -14,7 +14,7 @@ export async function POST(req: Request) {
 
     const validated = BookingRequestSchema.parse(body)
 
-    // 2. Resolve Tenant and validate Origin
+    // 2. Resolve Tenant
     const tenant = await prisma.tenant.findUnique({
       where: { siteKey: validated.siteKey },
     })
@@ -23,20 +23,6 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: 'Invalid site key' }, { status: 400 })
     }
 
-    const origin = req.headers.get('origin')
-    if (!origin) {
-      return NextResponse.json({ error: 'Origin header is required' }, { status: 403 })
-    }
-
-    const originUrl = new URL(origin)
-    const host = originUrl.hostname
-    const isAllowed = tenant.allowedDomains.some(domain =>
-      host === domain || host.endsWith(`.${domain}`)
-    )
-
-    if (!isAllowed) {
-      return NextResponse.json({ error: 'Origin not allowed' }, { status: 403 })
-    }
 
     // 3. Resolve Service
     const service = await prisma.service.findUnique({
