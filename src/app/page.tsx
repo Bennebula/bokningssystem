@@ -22,10 +22,12 @@ export default function Home() {
         id="booking-widget-root"
         data-booking-inline
         data-site-key="hms_site_key_123"
-        className="w-full max-w-2xl min-h-[600px] border rounded-xl bg-white dark:bg-zinc-800 shadow-lg overflow-hidden"
+        className="w-full max-w-2xl min-h-[600px] bg-white dark:bg-zinc-800 rounded-2xl shadow-2xl overflow-hidden border border-zinc-200 dark:border-zinc-700 transition-colors"
       >
-        <div className="p-8 text-center text-zinc-400">
-          Loading widget...
+        <div className="p-6 md:p-8 text-center">
+          <div className="animate-fade-in">
+            {/* Widget will render here */}
+          </div>
         </div>
       </div>
 
